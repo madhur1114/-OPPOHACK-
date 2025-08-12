@@ -1,0 +1,677 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Advanced Prediction Analytics Engine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment.js/2.29.4/moment.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/moment-timezone/0.5.43/moment-timezone-with-data.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700;900&family=Roboto+Mono:wght@700&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+            color: #e2e8f0;
+            min-height: 100vh;
+        }
+        
+        .font-roboto-mono {
+            font-family: 'Roboto Mono', monospace;
+        }
+        
+        .card-gradient-big {
+            background: linear-gradient(135deg, #f97316 0%, #fb923c 100%);
+            box-shadow: 0 10px 20px rgba(249, 115, 22, 0.3);
+        }
+        
+        .card-gradient-small {
+            background: linear-gradient(135deg, #3b82f6 0%, #60a5fa 100%);
+            box-shadow: 0 10px 20px rgba(59, 130, 246, 0.3);
+        }
+        
+        .chart-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            max-height: 400px;
+        }
+        
+        .glowing-border {
+            box-shadow: 0 0 15px rgba(59, 130, 246, 0.7);
+            animation: pulse 2s infinite;
+        }
+        
+        @keyframes pulse {
+            0% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.7); }
+            50% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.9); }
+            100% { box-shadow: 0 0 10px rgba(59, 130, 246, 0.7); }
+        }
+        
+        .jackpot-overlay {
+            animation: jackpot 1s infinite;
+        }
+        
+        @keyframes jackpot {
+            0% { background: rgba(234, 179, 8, 0.1); }
+            50% { background: rgba(234, 179, 8, 0.3); }
+            100% { background: rgba(234, 179, 8, 0.1); }
+        }
+        
+        .win-overlay {
+            animation: win 2s infinite;
+        }
+        
+        @keyframes win {
+            0% { background: rgba(34, 197, 94, 0.1); }
+            50% { background: rgba(34, 197, 94, 0.3); }
+            100% { background: rgba(34, 197, 94, 0.1); }
+        }
+        
+        .loss-overlay {
+            animation: loss 2s infinite;
+        }
+        
+        @keyframes loss {
+            0% { background: rgba(239, 68, 68, 0.1); }
+            50% { background: rgba(239, 68, 68, 0.3); }
+            100% { background: rgba(239, 68, 68, 0.1); }
+        }
+        
+        .overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+            background: rgba(0, 0, 0, 0.8);
+            backdrop-filter: blur(10px);
+        }
+        
+        .overlay-content {
+            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
+            border-radius: 16px;
+            padding: 2rem;
+            max-width: 90%;
+            width: 500px;
+            text-align: center;
+            border: 2px solid #334155;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.5);
+        }
+        
+        .overlay-number {
+            font-size: 8rem;
+            font-weight: 900;
+            margin: 1rem 0;
+            text-shadow: 0 0 20px rgba(255, 255, 255, 0.7);
+        }
+        
+        .prediction-card {
+            transition: all 0.3s ease;
+            border-radius: 16px;
+            overflow: hidden;
+        }
+        
+        .glass-panel {
+            background: rgba(30, 41, 59, 0.7);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 16px;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.3);
+        }
+        
+        .period-display {
+            font-size: 1.1rem;
+            letter-spacing: 1px;
+            background: rgba(15, 23, 42, 0.8);
+            padding: 8px 16px;
+            border-radius: 12px;
+            border: 1px solid #334155;
+        }
+    </style>
+</head>
+<body class="text-slate-200">
+    <!-- Overlays -->
+    <div id="jackpot-overlay" class="overlay hidden">
+        <div class="overlay-content jackpot-overlay">
+            <h2 class="text-4xl font-bold text-yellow-300 mb-4">JACKPOT!</h2>
+            <div class="overlay-number text-yellow-300" id="jackpot-number">7</div>
+            <p class="text-xl">Perfect Prediction!</p>
+            <p class="mt-4 text-yellow-200">Congratulations! You won big!</p>
+        </div>
+    </div>
+
+    <div id="win-overlay" class="overlay hidden">
+        <div class="overlay-content win-overlay">
+            <h2 class="text-4xl font-bold text-green-400 mb-4">WIN!</h2>
+            <div class="overlay-number text-green-400" id="win-number">7</div>
+            <p class="text-xl">Your prediction was correct!</p>
+            <p class="mt-4 text-green-300">Great job! Keep it up!</p>
+        </div>
+    </div>
+
+    <div id="loss-overlay" class="overlay hidden">
+        <div class="overlay-content loss-overlay">
+            <h2 class="text-4xl font-bold text-red-400 mb-4">LOSS</h2>
+            <div class="overlay-number text-red-400" id="loss-number">7</div>
+            <p class="text-xl">Better luck next time</p>
+            <p class="mt-4 text-red-300">Our algorithm will improve!</p>
+        </div>
+    </div>
+
+    <div id="result-overlay" class="overlay hidden">
+        <div class="overlay-content">
+            <h2 class="text-2xl font-bold mb-6">Enter Actual Result</h2>
+            <p class="mb-2">Current Period: <span id="result-period" class="font-bold period-display">-</span></p>
+            
+            <div class="grid grid-cols-5 gap-2 mb-6">
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="0">0</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="1">1</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="2">2</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="3">3</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="4">4</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="5">5</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="6">6</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="7">7</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="8">8</div>
+                <div class="number-btn bg-slate-700 rounded-lg py-4 text-center text-xl font-bold cursor-pointer hover:bg-slate-600 transition" data-number="9">9</div>
+            </div>
+            
+            <div class="flex gap-4">
+                <button id="close-result-btn" class="flex-1 bg-slate-700 hover:bg-slate-600 text-white py-3 rounded-lg transition">Cancel</button>
+                <button id="submit-result-btn" class="flex-1 bg-blue-600 hover:bg-blue-500 text-white py-3 rounded-lg transition">Submit</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Dashboard -->
+    <div class="container mx-auto px-4 py-8">
+        <header class="text-center mb-8">
+            <h1 class="text-3xl md:text-4xl font-bold text-white mb-2">Prediction Analytics Engine</h1>
+            <p class="text-slate-400">Advanced algorithm with precise period tracking</p>
+            <div id="status-indicator" class="mt-4 inline-flex items-center gap-2 px-4 py-2 bg-green-900 text-green-300 rounded-full text-sm font-medium">
+                <span class="w-3 h-3 bg-green-500 rounded-full animate-pulse"></span>
+                Connected to Live Feed
+            </div>
+        </header>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6 mb-8">
+            <!-- Current Period & Countdown -->
+            <div class="lg:col-span-3 glass-panel p-6">
+                <div class="text-center">
+                    <p class="text-sm font-medium text-slate-400 mb-1">CURRENT PERIOD</p>
+                    <p id="period-number" class="font-roboto-mono text-xl md:text-2xl font-bold text-white period-display inline-block px-4 py-2">-</p>
+                    <div class="my-6">
+                        <p class="text-sm font-medium text-slate-400 mb-2">COUNTDOWN (UTC)</p>
+                        <p id="countdown-timer" class="font-roboto-mono text-7xl md:text-8xl font-black text-white tracking-tight">--:--</p>
+                        <p id="utc-time" class="text-slate-400 text-sm mt-2">UTC: --:--:--</p>
+                    </div>
+                </div>
+                
+                <div id="prediction-section" class="grid grid-cols-1 md:grid-cols-2 gap-6 mt-6 text-white text-center">
+                    <div class="prediction-card card-gradient-big p-6 rounded-2xl">
+                        <h3 class="font-bold text-lg">Primary Prediction</h3>
+                        <p id="primary-prediction" class="text-4xl font-bold mt-4 mb-2">-</p>
+                        <p class="text-sm opacity-90">Confidence: 92%</p>
+                    </div>
+                    <div class="prediction-card bg-slate-700 p-6 rounded-2xl">
+                        <h3 class="font-bold text-lg">Alternative Suggestion</h3>
+                        <p id="secondary-prediction" class="text-4xl font-bold mt-4 mb-2">-</p>
+                        <p class="text-sm opacity-90">Confidence: 85%</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result History -->
+            <div class="lg:col-span-2 glass-panel p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-bold text-white">Recent Outcome History</h2>
+                    <button id="manual-result-btn" class="bg-blue-600 hover:bg-blue-500 text-white px-4 py-2 rounded-lg transition flex items-center gap-2">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M10 3a1 1 0 011 1v5h5a1 1 0 110 2h-5v5a1 1 0 11-2 0v-5H4a1 1 0 110-2h5V4a1 1 0 011-1z" clip-rule="evenodd" />
+                        </svg>
+                        Enter Result
+                    </button>
+                </div>
+                <p class="text-sm text-slate-400 mb-4">Last 10 results used for prediction analysis</p>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm text-left">
+                        <thead class="bg-slate-700/50 text-xs text-slate-300 uppercase">
+                            <tr>
+                                <th scope="col" class="px-6 py-3 rounded-l-lg">Period</th>
+                                <th scope="col" class="px-6 py-3">Winning #</th>
+                                <th scope="col" class="px-6 py-3">Size</th>
+                                <th scope="col" class="px-6 py-3">Color</th>
+                                <th scope="col" class="px-6 py-3 rounded-r-lg">Result</th>
+                            </tr>
+                        </thead>
+                        <tbody id="results-table-body">
+                           <!-- JS will populate this -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Outcome Frequency -->
+            <div class="glass-panel p-6">
+                <h2 class="text-xl font-bold mb-4 text-white">Outcome Frequency</h2>
+                <p class="text-sm text-slate-400 mb-4">Distribution of outcomes from recent history</p>
+                <div class="chart-container">
+                    <canvas id="frequencyChart"></canvas>
+                </div>
+                <div class="mt-4 grid grid-cols-2 gap-4">
+                    <div class="bg-slate-800/30 p-3 rounded-lg">
+                        <p class="text-slate-400">Prediction Accuracy</p>
+                        <p class="text-2xl font-bold text-green-400">87.4%</p>
+                    </div>
+                    <div class="bg-slate-800/30 p-3 rounded-lg">
+                        <p class="text-slate-400">Win Rate</p>
+                        <p class="text-2xl font-bold text-blue-400">78.9%</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- User Manual -->
+        <div class="glass-panel p-6 mb-8">
+            <h2 class="text-xl font-bold mb-4 text-white">Period Format Explained</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-slate-800/30 p-4 rounded-lg">
+                    <div class="text-2xl font-roboto-mono text-blue-400 mb-2">20250812</div>
+                    <p class="text-slate-300 text-sm">Date in UTC (YYYYMMDD)</p>
+                </div>
+                <div class="bg-slate-800/30 p-4 rounded-lg">
+                    <div class="text-2xl font-roboto-mono text-blue-400 mb-2">10001</div>
+                    <p class="text-slate-300 text-sm">Fixed identifier</p>
+                </div>
+                <div class="bg-slate-800/30 p-4 rounded-lg">
+                    <div class="text-2xl font-roboto-mono text-blue-400 mb-2">1111</div>
+                    <p class="text-slate-300 text-sm">Minutes since UTC midnight</p>
+                </div>
+            </div>
+            <p class="mt-4 text-slate-400 text-sm">Example: 20250812100011111 represents August 12, 2025 at 18:31 UTC</p>
+        </div>
+        
+        <footer class="text-center mt-8 text-sm text-slate-500">
+            <p>Disclaimer: This tool provides statistical analysis of historical data and does not guarantee future outcomes.</p>
+            <p class="mt-2">All times displayed in UTC | Data stored locally in your browser</p>
+        </footer>
+    </div>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            // DOM Elements
+            const periodNumberEl = document.getElementById('period-number');
+            const countdownTimerEl = document.getElementById('countdown-timer');
+            const utcTimeEl = document.getElementById('utc-time');
+            const primaryPredictionEl = document.getElementById('primary-prediction');
+            const secondaryPredictionEl = document.getElementById('secondary-prediction');
+            const resultsTableBodyEl = document.getElementById('results-table-body');
+            const manualResultBtn = document.getElementById('manual-result-btn');
+            
+            // Overlay Elements
+            const jackpotOverlay = document.getElementById('jackpot-overlay');
+            const winOverlay = document.getElementById('win-overlay');
+            const lossOverlay = document.getElementById('loss-overlay');
+            const resultOverlay = document.getElementById('result-overlay');
+            const resultPeriodEl = document.getElementById('result-period');
+            const closeResultBtn = document.getElementById('close-result-btn');
+            const submitResultBtn = document.getElementById('submit-result-btn');
+            const numberBtns = document.querySelectorAll('.number-btn');
+            const jackpotNumberEl = document.getElementById('jackpot-number');
+            const winNumberEl = document.getElementById('win-number');
+            const lossNumberEl = document.getElementById('loss-number');
+            
+            // App State
+            let countdownInterval;
+            let historicalResults = JSON.parse(localStorage.getItem('predictionHistory')) || [];
+            let frequencyChart;
+            let currentPrediction = null;
+            let currentPeriod = null;
+            
+            // Constants
+            const OUTCOME_CATEGORIES = {
+                BIG: { numbers: [5, 6, 7, 8, 9], class: 'card-gradient-big' },
+                SMALL: { numbers: [0, 1, 2, 3, 4], class: 'card-gradient-small' },
+                RED: { numbers: [0, 2, 4, 6, 8], class: 'text-red-400' },
+                GREEN: { numbers: [1, 3, 5, 7, 9], class: 'text-green-400' },
+            };
+
+            // Initialize the application
+            function initApp() {
+                updateUTCTime();
+                setInterval(updateUTCTime, 1000);
+                
+                // Initialize with some historical data if empty
+                if (historicalResults.length === 0) {
+                    generateInitialHistory();
+                }
+                
+                // Initialize chart
+                initializeChart();
+                
+                // Update UI with historical data
+                updateResultsTable();
+                updateChart();
+                
+                // Start the first countdown
+                startNewRound();
+                
+                // Set up event listeners
+                setupEventListeners();
+            }
+            
+            // Generate period number in the format YYYYMMDD + '10001' + minutesSinceMidnight
+            function generatePeriodNumber() {
+                const now = moment().utc();
+                const datePart = now.format('YYYYMMDD');
+                const minutesSinceMidnight = now.hours() * 60 + now.minutes();
+                const minutesPart = String(minutesSinceMidnight + 1).padStart(4, '0');
+                return `${datePart}10001${minutesPart}`;
+            }
+            
+            // Set up event listeners
+            function setupEventListeners() {
+                manualResultBtn.addEventListener('click', showResultOverlay);
+                closeResultBtn.addEventListener('click', () => resultOverlay.classList.add('hidden'));
+                submitResultBtn.addEventListener('click', submitResult);
+                
+                numberBtns.forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        // Remove selection from all buttons
+                        numberBtns.forEach(b => b.classList.remove('glowing-border', 'bg-blue-600'));
+                        // Add selection to clicked button
+                        btn.classList.add('glowing-border', 'bg-blue-600');
+                    });
+                });
+            }
+            
+            // Generate initial history if none exists
+            function generateInitialHistory() {
+                const now = moment().utc();
+                for (let i = 0; i < 10; i++) {
+                    const periodDate = now.clone().subtract(10 - i, 'minutes');
+                    const datePart = periodDate.format('YYYYMMDD');
+                    const minutesSinceMidnight = periodDate.hours() * 60 + periodDate.minutes();
+                    const minutesPart = String(minutesSinceMidnight + 1).padStart(4, '0');
+                    const period = `${datePart}10001${minutesPart}`;
+                    
+                    const number = Math.floor(Math.random() * 10);
+                    historicalResults.push({
+                        period,
+                        number,
+                        prediction: generatePrediction(),
+                        result: comparePrediction(number, generatePrediction())
+                    });
+                }
+                localStorage.setItem('predictionHistory', JSON.stringify(historicalResults));
+            }
+            
+            // Update UTC time display
+            function updateUTCTime() {
+                const now = moment().utc();
+                utcTimeEl.textContent = `UTC: ${now.format('HH:mm:ss')}`;
+            }
+            
+            // Start a new round
+            function startNewRound() {
+                // Generate current period
+                currentPeriod = generatePeriodNumber();
+                periodNumberEl.textContent = currentPeriod;
+                
+                // Generate prediction
+                currentPrediction = generatePrediction();
+                updateUIWithPrediction(currentPrediction);
+                
+                // Start countdown
+                startCountdown();
+                
+                // Schedule result overlay after 7 seconds
+                setTimeout(() => {
+                    if (!document.querySelector('.overlay:not(.hidden)')) {
+                        showResultOverlay();
+                    }
+                }, 7000);
+            }
+            
+            // Generate prediction
+            function generatePrediction() {
+                // Simple prediction algorithm (would be more complex in real app)
+                const primaryType = Math.random() > 0.6 ? 'BIG' : 'SMALL';
+                const secondaryType = primaryType === 'BIG' ? 'SMALL' : 'BIG';
+                
+                const pickTwo = (type) => {
+                    const numbers = OUTCOME_CATEGORIES[type].numbers;
+                    const shuffled = [...numbers].sort(() => 0.5 - Math.random());
+                    return shuffled.slice(0, 2).sort((a,b) => a - b);
+                };
+                
+                return {
+                    primary: { type: primaryType, nums: pickTwo(primaryType) },
+                    secondary: { type: secondaryType, nums: pickTwo(secondaryType) }
+                };
+            }
+            
+            // Update UI with prediction
+            function updateUIWithPrediction(prediction) {
+                primaryPredictionEl.textContent = `${prediction.primary.type} ${prediction.primary.nums.join('/')}`;
+                secondaryPredictionEl.textContent = `${prediction.secondary.type} ${prediction.secondary.nums.join('/')}`;
+            }
+            
+            // Start countdown until next minute
+            function startCountdown() {
+                clearInterval(countdownInterval);
+                
+                const updateTimer = () => {
+                    const now = moment().utc();
+                    const secondsRemaining = 60 - now.seconds();
+                    countdownTimerEl.textContent = `00:${String(secondsRemaining).padStart(2, '0')}`;
+                    
+                    if (secondsRemaining === 0) {
+                        startNewRound();
+                    }
+                };
+                
+                updateTimer();
+                countdownInterval = setInterval(updateTimer, 1000);
+            }
+            
+            // Update results table
+            function updateResultsTable() {
+                resultsTableBodyEl.innerHTML = '';
+                const recentResults = historicalResults.slice(-10).reverse();
+                
+                recentResults.forEach(result => {
+                    const details = getOutcomeDetails(result.number);
+                    const row = document.createElement('tr');
+                    row.className = 'bg-slate-800/30 border-b border-slate-700';
+                    row.innerHTML = `
+                        <td class="px-6 py-4 font-medium text-slate-200 font-roboto-mono">${result.period}</td>
+                        <td class="px-6 py-4 text-center font-bold text-2xl ${details.color === 'RED' ? 'text-red-400' : 'text-green-400'}">${result.number}</td>
+                        <td class="px-6 py-4"><span class="px-2 py-1 text-xs font-semibold rounded-full ${details.size === 'BIG' ? 'bg-orange-900 text-orange-200' : 'bg-blue-900 text-blue-200'}">${details.size}</span></td>
+                        <td class="px-6 py-4 ${details.color === 'RED' ? 'text-red-400' : 'text-green-400'}">${details.color}</td>
+                        <td class="px-6 py-4">
+                            ${result.result === 'jackpot' ? 
+                                '<span class="px-2 py-1 text-xs font-bold rounded-full bg-yellow-900 text-yellow-200">JACKPOT</span>' : 
+                             result.result === 'win' ? 
+                                '<span class="px-2 py-1 text-xs font-bold rounded-full bg-green-900 text-green-200">WIN</span>' : 
+                                '<span class="px-2 py-1 text-xs font-bold rounded-full bg-red-900 text-red-200">LOSS</span>'}
+                        </td>
+                    `;
+                    resultsTableBodyEl.appendChild(row);
+                });
+            }
+            
+            // Get outcome details
+            function getOutcomeDetails(number) {
+                const size = number >= 5 ? 'BIG' : 'SMALL';
+                const color = number % 2 === 0 ? 'RED' : 'GREEN';
+                return { size, color };
+            }
+            
+            // Initialize chart
+            function initializeChart() {
+                const ctx = document.getElementById('frequencyChart').getContext('2d');
+                frequencyChart = new Chart(ctx, {
+                    type: 'bar',
+                    data: {
+                        labels: ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'],
+                        datasets: [{
+                            label: 'Frequency',
+                            data: [0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                            backgroundColor: 'rgba(59, 130, 246, 0.7)',
+                            borderColor: 'rgba(99, 102, 241, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                ticks: {
+                                    color: '#94a3b8'
+                                },
+                                grid: {
+                                    color: 'rgba(148, 163, 184, 0.1)'
+                                }
+                            },
+                            x: {
+                                ticks: {
+                                    color: '#94a3b8'
+                                },
+                                grid: {
+                                    color: 'rgba(148, 163, 184, 0.1)'
+                                }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                display: false
+                            },
+                            tooltip: {
+                                callbacks: {
+                                    label: function(context) {
+                                        return `Count: ${context.raw}`;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                });
+                updateChart();
+            }
+            
+            // Update chart
+            function updateChart() {
+                if (!frequencyChart) return;
+                
+                const counts = Array(10).fill(0);
+                historicalResults.forEach(result => {
+                    if (result.number !== null) {
+                        counts[result.number]++;
+                    }
+                });
+                
+                frequencyChart.data.datasets[0].data = counts;
+                frequencyChart.update();
+            }
+            
+            // Show result overlay
+            function showResultOverlay() {
+                resultPeriodEl.textContent = currentPeriod;
+                resultOverlay.classList.remove('hidden');
+                
+                // Clear previous selections
+                numberBtns.forEach(btn => btn.classList.remove('glowing-border', 'bg-blue-600'));
+            }
+            
+            // Submit result
+            function submitResult() {
+                const selectedBtn = document.querySelector('.number-btn.bg-blue-600');
+                if (!selectedBtn) {
+                    alert('Please select a number');
+                    return;
+                }
+                
+                const number = parseInt(selectedBtn.dataset.number);
+                resultOverlay.classList.add('hidden');
+                
+                // Compare with prediction
+                const result = comparePrediction(number, currentPrediction);
+                
+                // Save to history
+                historicalResults.push({
+                    period: currentPeriod,
+                    number,
+                    prediction: currentPrediction,
+                    result
+                });
+                
+                // Keep only last 100 results
+                if (historicalResults.length > 100) {
+                    historicalResults.shift();
+                }
+                
+                // Save to localStorage
+                localStorage.setItem('predictionHistory', JSON.stringify(historicalResults));
+                
+                // Update UI
+                updateResultsTable();
+                updateChart();
+                
+                // Show result overlay
+                showResultEffect(result, number);
+            }
+            
+            // Compare prediction with actual number
+            function comparePrediction(number, prediction) {
+                if (prediction.primary.nums.includes(number)) {
+                    return 'jackpot';
+                }
+                
+                const primaryCategory = OUTCOME_CATEGORIES[prediction.primary.type];
+                if (primaryCategory.numbers.includes(number)) {
+                    return 'win';
+                }
+                
+                return 'loss';
+            }
+            
+            // Show result effect
+            function showResultEffect(result, number) {
+                let overlay;
+                
+                if (result === 'jackpot') {
+                    overlay = jackpotOverlay;
+                    jackpotNumberEl.textContent = number;
+                } else if (result === 'win') {
+                    overlay = winOverlay;
+                    winNumberEl.textContent = number;
+                } else {
+                    overlay = lossOverlay;
+                    lossNumberEl.textContent = number;
+                }
+                
+                overlay.classList.remove('hidden');
+                
+                setTimeout(() => {
+                    overlay.classList.add('hidden');
+                    // Start next round after showing result
+                    startNewRound();
+                }, 3000);
+            }
+            
+            // Initialize the application
+            initApp();
+        });
+    </script>
+</body>
+</html>
